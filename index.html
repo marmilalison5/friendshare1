@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FriendShare — Connect with friends</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<!-- ============== LANDING ============== -->
+<section id="landing" class="landing">
+    <div class="landing__bg" aria-hidden="true">
+        <div class="blob blob--1"></div>
+        <div class="blob blob--2"></div>
+        <div class="blob blob--3"></div>
+    </div>
+
+    <div class="landing__inner">
+        <div class="landing__copy">
+            <div class="logo logo--xl">
+                <span class="logo__mark">F</span><span class="logo__word">riendShare</span>
+            </div>
+            <p class="creator">by Marmil Alison</p>
+            <h1 class="hero">Connect with friends.<br><em>Share moments.</em><br>Be yourself.</h1>
+            <p class="lede">A friendly little social network for posting photos, sharing music, and joining communities. No algorithms, just friends.</p>
+            <ul class="hero-list">
+                <li>📸 Post photos &amp; status updates</li>
+                <li>👥 Find friends and groups</li>
+                <li>🎶 Share what you're listening to</li>
+                <li>🌙 Light &amp; dark mode</li>
+            </ul>
+        </div>
+
+        <div class="landing__form">
+            <div class="card">
+                <h2 class="card__title">Welcome back</h2>
+                <p class="card__sub">Sign in to your FriendShare account</p>
+
+                <form id="login-form" novalidate>
+                    <label class="field">
+                        <span>Username</span>
+                        <input type="text" id="login-user" autocomplete="username" required>
+                    </label>
+                    <label class="field">
+                        <span>Password</span>
+                        <input type="password" id="login-pass" autocomplete="current-password" required>
+                    </label>
+                    <p class="form-error" id="login-error" role="alert"></p>
+                    <button type="submit" class="btn btn--primary">Log In</button>
+                    <button type="button" class="btn btn--ghost" id="show-register">Create New Account</button>
+                </form>
+
+                <p class="card__hint">Tip: try <kbd>demo</kbd> / <kbd>demo</kbd> for a guided tour.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============== REGISTER MODAL ============== -->
+<div id="register-screen" class="modal" role="dialog" aria-modal="true" aria-labelledby="register-title" hidden>
+    <div class="modal__backdrop" data-close-modal></div>
+    <div class="modal__panel card">
+        <button class="modal__close" type="button" data-close-modal aria-label="Close">×</button>
+        <h2 id="register-title" class="card__title">Create your account</h2>
+        <p class="card__sub">Join the FriendShare community in 30 seconds.</p>
+
+        <form id="register-form" novalidate>
+            <label class="field">
+                <span>Username</span>
+                <input type="text" id="reg-username" autocomplete="username" required minlength="3" maxlength="20">
+            </label>
+            <label class="field">
+                <span>Email</span>
+                <input type="email" id="reg-email" autocomplete="email" required>
+            </label>
+            <label class="field">
+                <span>City</span>
+                <input type="text" id="reg-location" autocomplete="address-level2">
+            </label>
+            <div class="field-row">
+                <label class="field">
+                    <span>Password</span>
+                    <input type="password" id="reg-pass" autocomplete="new-password" required minlength="6">
+                </label>
+                <label class="field">
+                    <span>Confirm</span>
+                    <input type="password" id="reg-pass2" autocomplete="new-password" required minlength="6">
+                </label>
+            </div>
+            <p class="form-error" id="reg-error" role="alert"></p>
+            <button type="submit" class="btn btn--primary">Join FriendShare</button>
+            <button type="button" class="btn btn--ghost" data-close-modal>Cancel</button>
+        </form>
+    </div>
+</div>
+
+<!-- ============== APP HEADER ============== -->
+<header id="main-header" class="appbar" hidden>
+    <div class="logo logo--md" data-nav="home" role="button" tabindex="0">
+        <span class="logo__mark">F</span><span class="logo__word">riendShare</span>
+    </div>
+    <nav class="appbar__nav" aria-label="Primary">
+        <a class="navlink" data-nav="home" id="nav-home">🏠 Home</a>
+        <a class="navlink" data-nav="friends" id="nav-friends">👥 Friends</a>
+        <a class="navlink" data-nav="photos" id="nav-photos">📸 Photos</a>
+        <a class="navlink" data-nav="groups" id="nav-groups">🎵 Groups</a>
+        <a class="navlink" data-nav="search" id="nav-search">🔍 Search</a>
+    </nav>
+    <div class="appbar__user">
+        <span class="appbar__hello">Hi, <strong id="current-user">friend</strong></span>
+        <button id="theme-toggle" class="iconbtn" aria-label="Toggle dark mode" title="Toggle theme">🌙</button>
+        <button id="logout-btn" class="btn btn--small btn--danger">Sign Out</button>
+    </div>
+</header>
+
+<!-- ============== MAIN APP ============== -->
+<main id="main-site" class="container" hidden>
+    <!-- Left sidebar: profile -->
+    <aside class="sidebar sidebar--left">
+        <div class="profile-card">
+            <div class="profile-pic-wrap">
+                <img id="profile-pic" src="" class="profile-pic" alt="Your profile picture">
+                <button id="change-pic" class="profile-pic__edit" aria-label="Change profile picture">✎</button>
+            </div>
+            <h2 class="profile-name" id="profile-name">friend</h2>
+            <p class="profile-meta" id="profile-meta">0 Friends • 0 Photos</p>
+            <p class="profile-bio" id="profile-bio">Welcome to FriendShare! Click to edit your bio.</p>
+            <button id="edit-bio" class="btn btn--ghost btn--small">Edit Bio</button>
+        </div>
+
+        <div class="sidecard">
+            <h3>Your Mood</h3>
+            <div class="mood-grid" id="mood-grid">
+                <button data-mood="😊">😊</button>
+                <button data-mood="🎉">🎉</button>
+                <button data-mood="🌧️">🌧️</button>
+                <button data-mood="☕">☕</button>
+                <button data-mood="🎵">🎵</button>
+                <button data-mood="💤">💤</button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Center content -->
+    <section id="main-content" class="main-content" aria-live="polite"></section>
+
+    <!-- Right sidebar: friends online -->
+    <aside class="sidebar sidebar--right">
+        <div class="sidecard">
+            <h3>Friends Online <span class="badge" id="online-count">0</span></h3>
+            <ul class="online-list" id="online-friends"></ul>
+        </div>
+        <div class="sidecard sidecard--accent">
+            <h3>Trending</h3>
+            <ul class="trending">
+                <li>#BanffSummer</li>
+                <li>#VinylSunday</li>
+                <li>#CoffeeFirst</li>
+                <li>#GoldenHour</li>
+            </ul>
+        </div>
+    </aside>
+</main>
+
+<!-- ============== TOAST ============== -->
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<!-- ============== HIDDEN INPUTS ============== -->
+<input type="file" id="photo-upload" accept="image/*" hidden>
+<input type="file" id="profile-upload" accept="image/*" hidden>
+
+<script src="app.js"></script>
+</body>
+</html>
