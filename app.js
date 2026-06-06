@@ -1,46 +1,25 @@
 /* =================================================================
    FriendShare — app logic
    No external libraries. State persists per-user in localStorage.
+   Shared utilities are loaded from utils.js (via FriendShareUtils).
    ================================================================= */
 
 (() => {
 'use strict';
 
 // ----------------------------------------------------------------
-// Constants & seed data
+// Import shared utilities from utils.js (loaded before this script)
 // ----------------------------------------------------------------
-const STORE_USERS    = 'fs_users_v2';      // { username: { passHash, salt, email, location, bio, profilePic, createdAt } }
-const STORE_DATA     = 'fs_userdata_v2';   // { username: { posts, photos, friends, mood, theme } }
-const STORE_SESSION  = 'fs_session_v2';    // current logged-in username
+const {
+    STORE_USERS, STORE_DATA, STORE_SESSION,
+    SAMPLE_PEOPLE, SAMPLE_GROUPS, SAMPLE_POSTS,
+    generatePlaceholderAvatar, escapeHTML, relativeTime, getInitials,
+    randomSalt, hashPassword,
+    loadJSON, saveJSON, blankUserData, loadUserData, saveUserData,
+    filterPeople
+} = window.FriendShareUtils;
+
 const PLACEHOLDER_PIC = generatePlaceholderAvatar();
-
-// Sample people that populate the search/friends suggestions and online list.
-// Stored in code, not localStorage — they're decorative.
-const SAMPLE_PEOPLE = [
-    { name: 'Sarah Chen',     city: 'Vancouver',    bio: 'Hiker. Coffee snob.',          online: true  },
-    { name: 'Marcus Webb',    city: 'Toronto',      bio: 'Vinyl collector. Dad of 2.',   online: true  },
-    { name: 'Aaliyah Khan',   city: 'Calgary',      bio: 'Photography & golden hour.',   online: false },
-    { name: 'Diego Romero',   city: 'Montreal',     bio: 'Bakes bread on weekends.',     online: true  },
-    { name: 'Jin Park',       city: 'Ottawa',       bio: 'Indie game dev.',              online: false },
-    { name: 'Elena Volkov',   city: 'Halifax',      bio: 'Sailing & sci-fi books.',      online: true  },
-    { name: 'Tomás Rivera',   city: 'Edmonton',     bio: 'Cyclist. Cat enthusiast.',     online: false },
-    { name: 'Priya Sharma',   city: 'Winnipeg',     bio: 'Watercolor painter.',          online: true  }
-];
-
-const SAMPLE_GROUPS = [
-    { name: 'Vinyl Collectors Canada',  members: 1247, banner: 'linear-gradient(135deg, #fb8500, #ffb703)' },
-    { name: 'Trail Runners Ottawa',     members: 432,  banner: 'linear-gradient(135deg, #2a9d8f, #264653)' },
-    { name: 'Cozy Bookworms',           members: 892,  banner: 'linear-gradient(135deg, #e76f51, #f4a261)' },
-    { name: 'Sourdough Sundays',        members: 2103, banner: 'linear-gradient(135deg, #8e7cc3, #c5b9e8)' },
-    { name: 'Film Photography 35mm',    members: 567,  banner: 'linear-gradient(135deg, #1565c0, #5fa8e0)' },
-    { name: 'Indie Game Devs',          members: 1834, banner: 'linear-gradient(135deg, #ef476f, #ffd166)' }
-];
-
-const SAMPLE_POSTS = [
-    { author: 'Sarah Chen',   time: '2h ago',    body: 'Just got back from Banff! 🏔️ The Lake Louise hike was unreal — turquoise water, mountain reflections, the works. Highly recommend going midweek to skip the crowds.' },
-    { author: 'Marcus Webb',  time: '5h ago',    body: 'Vinyl Sunday. Today: Miles Davis - Kind of Blue. Fight me on a better Sunday morning record.' },
-    { author: 'Diego Romero', time: 'yesterday', body: 'New sourdough recipe — 80% hydration, 12hr cold ferment. The crumb on this one 😍' }
-];
 
 // ----------------------------------------------------------------
 // State (in memory)
@@ -50,60 +29,10 @@ let userData    = null;       // current user's data object
 let activeSection = 'home';
 
 // ----------------------------------------------------------------
-// Utilities
+// DOM Utilities (app-only, not shared)
 // ----------------------------------------------------------------
 function $(sel, root = document) { return root.querySelector(sel); }
 function $$(sel, root = document) { return [...root.querySelectorAll(sel)]; }
-
-function generatePlaceholderAvatar() {
-    // Simple inline SVG so we never depend on an external image
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
-        <rect width="200" height="200" fill="#1565c0"/>
-        <circle cx="100" cy="80" r="34" fill="#ffb703"/>
-        <ellipse cx="100" cy="170" rx="58" ry="42" fill="#ffb703"/>
-    </svg>`;
-    return 'data:image/svg+xml;base64,' + btoa(svg);
-}
-
-function escapeHTML(str) {
-    return String(str ?? '').replace(/[&<>"']/g, c => ({
-        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-    }[c]));
-}
-
-async function hashPassword(password, salt) {
-    const enc = new TextEncoder();
-    const data = enc.encode(password + ':' + salt);
-    const buf = await crypto.subtle.digest('SHA-256', data);
-    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function randomSalt() {
-    const arr = new Uint8Array(16);
-    crypto.getRandomValues(arr);
-    return [...arr].map(b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function loadJSON(key, fallback) {
-    try {
-        const raw = localStorage.getItem(key);
-        return raw ? JSON.parse(raw) : fallback;
-    } catch {
-        return fallback;
-    }
-}
-
-function saveJSON(key, value) {
-    try {
-        localStorage.setItem(key, JSON.stringify(value));
-        return true;
-    } catch (e) {
-        if (e && e.name === 'QuotaExceededError') {
-            toast('Storage full — try removing some photos.', 4000);
-        }
-        return false;
-    }
-}
 
 function toast(msg, duration = 2200) {
     const el = $('#toast');
@@ -111,40 +40,6 @@ function toast(msg, duration = 2200) {
     el.classList.add('show');
     clearTimeout(toast._t);
     toast._t = setTimeout(() => el.classList.remove('show'), duration);
-}
-
-function relativeTime(ts) {
-    const diff = Date.now() - ts;
-    const min = Math.floor(diff / 60000);
-    if (min < 1)   return 'Just now';
-    if (min < 60)  return `${min}m ago`;
-    const hr = Math.floor(min / 60);
-    if (hr < 24)   return `${hr}h ago`;
-    const d = Math.floor(hr / 24);
-    if (d < 7)     return `${d}d ago`;
-    return new Date(ts).toLocaleDateString();
-}
-
-function getInitials(name) {
-    return name.split(/\s+/).map(s => s[0]).join('').slice(0, 2).toUpperCase();
-}
-
-// ----------------------------------------------------------------
-// Persistence helpers (per-user)
-// ----------------------------------------------------------------
-function blankUserData() {
-    return { posts: [], photos: [], friends: [], mood: null, theme: 'light', bio: '' };
-}
-
-function loadUserData(username) {
-    const all = loadJSON(STORE_DATA, {});
-    return all[username] || blankUserData();
-}
-
-function saveUserData(username, data) {
-    const all = loadJSON(STORE_DATA, {});
-    all[username] = data;
-    return saveJSON(STORE_DATA, all);
 }
 
 function persist() {
@@ -688,13 +583,7 @@ function renderSearch() {
 }
 
 function doSearch(query) {
-    const q = query.trim().toLowerCase();
-    const results = SAMPLE_PEOPLE.filter(p =>
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.city.toLowerCase().includes(q) ||
-        p.bio.toLowerCase().includes(q)
-    );
+    const results = filterPeople(query, SAMPLE_PEOPLE);
     const wrap = $('#search-results');
     if (results.length === 0) {
         wrap.innerHTML = `<div class="empty"><div class="empty__icon">🔍</div><h3>No matches</h3><p>Try a different search term.</p></div>`;
