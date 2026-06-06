@@ -41,6 +41,9 @@ nav{position:relative;z-index:10;background:rgba(5,12,26,.97);border-bottom:1px 
 .page-header{text-align:center;margin-bottom:36px;}
 .page-header h1{font-family:'Orbitron',sans-serif;font-size:32px;font-weight:900;color:var(--cyan);text-shadow:0 0 20px rgba(0,245,255,.5);letter-spacing:3px;margin-bottom:6px;}
 .page-header p{color:var(--muted);font-size:14px;letter-spacing:1px;}
+.home-title-row{display:flex;align-items:center;justify-content:center;gap:16px;margin-bottom:6px;}
+.home-title-row img{width:60px;height:60px;object-fit:contain;border-radius:8px;filter:drop-shadow(0 0 10px rgba(0,245,255,.35));}
+.home-custom-text{color:var(--muted);font-size:13px;letter-spacing:1px;margin-top:4px;}
 
 /* ════════════════════════════════
    HOME — PHOTO GALLERY
@@ -68,8 +71,22 @@ nav{position:relative;z-index:10;background:rgba(5,12,26,.97);border-bottom:1px 
 /* ════════════════════════════════
    STREAMERS PAGE
 ════════════════════════════════ */
-.streamer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:20px;}
+.streamer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px;}
 .streamer-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:16px;padding:24px 18px;text-align:center;transition:all .3s;position:relative;overflow:hidden;}
+.streamer-info-row{display:flex;justify-content:space-between;align-items:center;padding:4px 0;font-size:12px;}
+.streamer-info-label{color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600;}
+.streamer-info-val{color:var(--text);font-weight:700;}
+.streamer-history-section{margin-top:12px;text-align:left;}
+.streamer-history-title{font-size:11px;color:var(--purple);font-weight:700;letter-spacing:2px;text-transform:uppercase;margin-bottom:6px;}
+.streamer-history-item{display:flex;justify-content:space-between;align-items:center;padding:5px 8px;border-radius:6px;background:rgba(180,79,255,.06);margin-bottom:3px;font-size:11px;}
+.streamer-history-item .sh-status{color:#00e676;font-weight:700;}
+.streamer-history-item .sh-date{color:var(--muted);}
+.streamer-salary-row{display:flex;justify-content:space-between;align-items:center;padding:6px 0;font-size:13px;border-top:1px solid rgba(180,79,255,.12);margin-top:8px;}
+.streamer-salary-label{color:var(--muted);text-transform:uppercase;letter-spacing:1px;font-weight:600;font-size:11px;}
+.streamer-salary-val{color:var(--pink);font-weight:900;font-family:'Orbitron',sans-serif;font-size:14px;}
+.mgmt-streamer-section{margin-top:30px;}
+.mgmt-streamer-section .section-heading{font-family:'Orbitron',sans-serif;font-size:18px;color:var(--purple);letter-spacing:2px;margin-bottom:16px;text-align:center;}
+.mgmt-streamer-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;}
 .streamer-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--purple),transparent);opacity:.7;}
 .streamer-card:hover{border-color:rgba(180,79,255,.4);transform:translateY(-3px);box-shadow:0 8px 28px rgba(180,79,255,.15);}
 .streamer-avatar{width:88px;height:88px;border-radius:50%;border:3px solid var(--purple);margin:0 auto 14px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a0a40,#2a1060);box-shadow:0 0 18px rgba(180,79,255,.35);font-size:32px;color:rgba(180,79,255,.5);}
@@ -262,6 +279,10 @@ nav{position:relative;z-index:10;background:rgba(5,12,26,.97);border-bottom:1px 
 .toast.err{border-color:var(--pink);box-shadow:0 4px 20px rgba(255,45,120,.18);}
 
 footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-spacing:2px;text-transform:uppercase;border-top:1px solid rgba(0,245,255,.07);position:relative;z-index:1;}
+.admin-settings-card{background:var(--card-bg);border:1px solid rgba(0,245,255,.15);border-radius:12px;padding:18px;margin-bottom:16px;}
+.admin-settings-card .settings-label{font-size:12px;font-weight:700;color:var(--cyan);letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.admin-settings-card input,.admin-settings-card textarea{width:100%;box-sizing:border-box;}
+.logo-preview-small{width:50px;height:50px;object-fit:contain;border-radius:6px;border:2px solid var(--purple);}
 </style>
 </head>
 <body>
@@ -291,8 +312,12 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
 <div class="page active" id="pageHome">
   <div class="page-wrap">
     <div class="page-header">
-      <h1>ZENITH FURY</h1>
-      <p>Welcome to the Guild • Real-time Updates</p>
+      <div class="home-title-row" id="homeTitleRow">
+        <img id="homeLogo" src="" style="display:none"/>
+        <h1>ZENITH FURY</h1>
+      </div>
+      <p id="homeSubtitle">Welcome to the Guild • Real-time Updates</p>
+      <div class="home-custom-text" id="homeCustomText" style="display:none"></div>
     </div>
     <!-- Hero Banner -->
     <div class="home-hero" id="homeBannerWrap">
@@ -364,6 +389,11 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
       <div class="stat-card"><div class="stat-label">Remaining Income</div><div class="stat-value" id="statRemaining">₱0</div><div class="stat-sub">After Payroll</div></div>
     </div>
     <div class="employees-grid" id="mgmtGrid"></div>
+    <!-- Streamers section in Management (full details) -->
+    <div class="mgmt-streamer-section">
+      <div class="section-heading">STREAMERS</div>
+      <div class="mgmt-streamer-grid" id="mgmtStreamerGrid"></div>
+    </div>
   </div>
 </div>
 
@@ -379,6 +409,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
       <button class="admin-tab"        onclick="switchAdminTab('streamers')">🎮 STREAMERS</button>
       <button class="admin-tab"        onclick="switchAdminTab('guilds')">🏰 GUILDS</button>
       <button class="admin-tab"        onclick="switchAdminTab('home')">🏠 HOME GALLERY</button>
+      <button class="admin-tab"        onclick="switchAdminTab('settings')">⚙️ HOME SETTINGS</button>
     </div>
 
     <!-- ── MANAGEMENT TAB ── -->
@@ -415,7 +446,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
       <div class="generic-table-wrap">
         <table class="generic-table">
           <thead><tr>
-            <th class="th-purple">Photo</th><th class="th-purple">Name</th><th class="th-purple">Platform</th><th class="th-purple">Tag</th><th class="th-purple">Actions</th>
+            <th class="th-purple">Photo</th><th class="th-purple">Name</th><th class="th-purple">Platform</th><th class="th-purple">Tag</th><th class="th-purple">Salary</th><th class="th-purple">Actions</th>
           </tr></thead>
           <tbody id="streamerTableBody"></tbody>
         </table>
@@ -468,6 +499,44 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
           </tr></thead>
           <tbody id="galleryTableBody"></tbody>
         </table>
+      </div>
+    </div>
+
+    <!-- ── HOME SETTINGS TAB ── -->
+    <div class="admin-section" id="adminSettings">
+      <div class="admin-sec-header">
+        <div class="admin-sec-title">Home Page Settings</div>
+        <div class="admin-actions">
+          <button class="action-btn action-btn-cyan" onclick="doSaveHomeSettings()">💾 SAVE SETTINGS</button>
+        </div>
+      </div>
+      <!-- Logo -->
+      <div class="admin-settings-card">
+        <div class="settings-label">Logo (displayed beside ZENITH FURY)</div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:10px;">
+          <div id="adminLogoThumb" style="width:50px;height:50px;border-radius:6px;overflow:hidden;display:flex;align-items:center;justify-content:center;background:#0e2040;font-size:20px;color:rgba(0,245,255,.3);">🖼️</div>
+          <div>
+            <input type="file" id="settingsLogoFile" accept="image/*" onchange="prevPhoto('settingsLogoFile','settingsLogoPreview','settingsLogoPlaceholder')"/>
+            <img id="settingsLogoPreview" src="" style="display:none;width:40px;height:40px;object-fit:contain;margin-top:4px;"/>
+            <span id="settingsLogoPlaceholder" style="display:none;"></span>
+          </div>
+          <button class="tbl-del-btn" onclick="clearHomeLogo()" title="Remove Logo">🗑️</button>
+        </div>
+      </div>
+      <!-- Subtitle -->
+      <div class="admin-settings-card">
+        <div class="settings-label">Subtitle Text (below ZENITH FURY)</div>
+        <input type="text" id="settingsSubtitle" placeholder="e.g. Welcome to the Guild • Real-time Updates"/>
+      </div>
+      <!-- Custom Text -->
+      <div class="admin-settings-card">
+        <div class="settings-label">Custom Text (additional text below subtitle)</div>
+        <textarea id="settingsCustomText" rows="3" placeholder="Add any additional text here..."></textarea>
+      </div>
+      <!-- Footer -->
+      <div class="admin-settings-card">
+        <div class="settings-label">Footer Text</div>
+        <input type="text" id="settingsFooter" placeholder="e.g. ZENITH FURY PAYROLL © 2026 • BUILT FOR LEGENDS"/>
       </div>
     </div>
 
@@ -614,9 +683,31 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
     <div class="mg"><label>Streamer Name</label><input type="text" id="streamerName" placeholder="e.g. ZFury_Kai"/></div>
     <div class="mg"><label>Platform</label><input type="text" id="streamerPlatform" placeholder="e.g. YouTube, Facebook, Twitch..."/></div>
     <div class="mg"><label>Tag / Status</label><input type="text" id="streamerTag" placeholder="e.g. LIVE, Partner, Content Creator..."/></div>
+    <div class="mg"><label>Salary (₱)</label><input type="number" id="streamerSalary" placeholder="e.g. 50000"/></div>
     <div class="modal-error" id="streamerErr">❌ Please fill in name and platform.</div>
     <button class="btn-submit" id="streamerSubmit" onclick="doSaveStreamer()">ADD STREAMER</button>
     <button class="btn-cancel" onclick="closeModal('streamerModal')">CANCEL</button>
+  </div>
+</div>
+
+<!-- Streamer Pay History -->
+<div class="modal-overlay" id="streamerHistoryModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('streamerHistoryModal')">✕</button>
+    <div class="hist-head">
+      <div class="hist-av" id="sHistAv"></div>
+      <div><div style="font-size:17px;font-weight:700;" id="sHistName"></div><div id="sHistPlatform" style="font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:700;margin-top:2px;color:var(--purple);"></div></div>
+    </div>
+    <div class="section-lbl">Salary: <span id="sHistSalary" style="color:var(--pink);font-weight:700;"></span></div>
+    <div style="margin:12px 0 8px;">
+      <div class="section-lbl">Mark as Paid</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="number" id="streamerPayAmt" placeholder="Amount..." style="flex:1;"/>
+        <button class="paid-btn" onclick="markStreamerPaid()" style="padding:8px 16px;background:var(--purple);color:#fff;border:none;border-radius:6px;cursor:pointer;font-weight:700;">✔ PAID</button>
+      </div>
+    </div>
+    <div class="section-lbl">Payment History</div>
+    <div class="hist-list" id="sHistList"></div>
   </div>
 </div>
 
@@ -690,7 +781,7 @@ footer{text-align:center;padding:18px;color:var(--muted);font-size:11px;letter-s
 <!-- Toast -->
 <div class="toast" id="toast"><span id="toastMsg"></span></div>
 
-<footer>ZENITH FURY PAYROLL © 2026 • BUILT FOR LEGENDS</footer>
+<footer id="siteFooter">ZENITH FURY PAYROLL © 2026 • BUILT FOR LEGENDS</footer>
 
 <script>
 // ══════════════════════════════════════════
@@ -718,7 +809,11 @@ function defaultDB() {
     streamers:[], nextStreamerId:1,
     guilds:[], nextGuildId:1,
     gallery:[], nextGalleryId:1,
-    banner:{ photo:'', title:'', desc:'' }
+    banner:{ photo:'', title:'', desc:'' },
+    homeLogo:'',
+    homeSubtitle:'Welcome to the Guild \u2022 Real-time Updates',
+    homeCustomText:'',
+    footerText:'ZENITH FURY PAYROLL \u00a9 2026 \u2022 BUILT FOR LEGENDS'
   };
 }
 
@@ -790,7 +885,7 @@ function goPage(name) {
   document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('page'+name).classList.add('active');
   document.getElementById('nav'+name).classList.add('active');
-  if(name==='Management') { renderMgmt(); updateStats(); }
+  if(name==='Management') { renderMgmt(); updateStats(); renderMgmtStreamers(); }
   if(name==='Streamers')  renderStreamers();
   if(name==='Guilds')     renderGuilds();
   if(name==='Home')       renderHome();
@@ -810,12 +905,13 @@ function handleAdminNav() {
 // ══════════════════════════════════════════
 function switchAdminTab(tab) {
   document.querySelectorAll('.admin-tab').forEach((t,i)=>{
-    const tabs=['management','streamers','guilds','home'];
+    const tabs=['management','streamers','guilds','home','settings'];
     t.classList.toggle('active', tabs[i]===tab);
   });
   document.querySelectorAll('.admin-section').forEach(s=>s.classList.remove('active'));
-  const map={management:'adminManagement',streamers:'adminStreamers',guilds:'adminGuilds',home:'adminHome'};
+  const map={management:'adminManagement',streamers:'adminStreamers',guilds:'adminGuilds',home:'adminHome',settings:'adminSettings'};
   document.getElementById(map[tab]).classList.add('active');
+  if(tab==='settings') loadHomeSettings();
 }
 
 // ══════════════════════════════════════════
@@ -863,6 +959,18 @@ function doLogout() {
 //  HOME GALLERY
 // ══════════════════════════════════════════
 function renderHome() {
+  // Logo
+  const logo=document.getElementById('homeLogo');
+  if(DB.homeLogo){ logo.src=DB.homeLogo; logo.style.display='block'; }
+  else { logo.style.display='none'; }
+  // Subtitle
+  document.getElementById('homeSubtitle').textContent=DB.homeSubtitle||'Welcome to the Guild \u2022 Real-time Updates';
+  // Custom text
+  const ct=document.getElementById('homeCustomText');
+  if(DB.homeCustomText){ ct.textContent=DB.homeCustomText; ct.style.display='block'; }
+  else { ct.style.display='none'; }
+  // Footer
+  document.getElementById('siteFooter').textContent=DB.footerText||'ZENITH FURY PAYROLL \u00a9 2026 \u2022 BUILT FOR LEGENDS';
   // Banner
   const b=DB.banner;
   const banImg=document.getElementById('homeBannerImg');
@@ -989,13 +1097,20 @@ function renderStreamers() {
   const empty=document.getElementById('streamerEmpty');
   if(!DB.streamers.length){ grid.innerHTML=''; empty.style.display='block'; return; }
   empty.style.display='none';
-  grid.innerHTML=DB.streamers.map(s=>`
-    <div class="streamer-card">
+  grid.innerHTML=DB.streamers.map(s=>{
+    const hist=(s.payHistory||[]).slice().reverse().slice(0,5);
+    const histHtml=hist.length?hist.map(h=>`<div class="streamer-history-item"><span class="sh-status">PAID</span><span class="sh-date">${h.date}</span></div>`).join(''):'<div style="font-size:11px;color:var(--muted);padding:4px 0;">No payment history yet.</div>';
+    return `<div class="streamer-card">
       <div class="streamer-avatar">${s.photo?`<img src="${s.photo}"/>`:'🎮'}</div>
       <div class="streamer-name">${s.name}</div>
       <div class="streamer-platform">${s.platform}</div>
       ${s.tag?`<span class="streamer-tag">${s.tag}</span>`:''}
-    </div>`).join('');
+      <div class="streamer-history-section">
+        <div class="streamer-history-title">Paid History</div>
+        ${histHtml}
+      </div>
+    </div>`;
+  }).join('');
 }
 function openAddStreamer() {
   editingStreamerId=null;
@@ -1004,6 +1119,7 @@ function openAddStreamer() {
   document.getElementById('streamerName').value='';
   document.getElementById('streamerPlatform').value='';
   document.getElementById('streamerTag').value='';
+  document.getElementById('streamerSalary').value='';
   document.getElementById('streamerPhotoFile').value='';
   document.getElementById('streamerPhotoPreview').style.display='none';
   document.getElementById('streamerPhotoPlaceholder').style.display='block';
@@ -1018,6 +1134,7 @@ function openEditStreamer(id) {
   document.getElementById('streamerName').value=s.name;
   document.getElementById('streamerPlatform').value=s.platform;
   document.getElementById('streamerTag').value=s.tag||'';
+  document.getElementById('streamerSalary').value=s.salary||'';
   document.getElementById('streamerPhotoFile').value='';
   const prev=document.getElementById('streamerPhotoPreview');
   const ph=document.getElementById('streamerPhotoPlaceholder');
@@ -1032,34 +1149,37 @@ async function doSaveStreamer() {
   if(!name||!platform){ document.getElementById('streamerErr').classList.add('show'); return; }
   const np=await getB64('streamerPhotoFile');
   const tag=document.getElementById('streamerTag').value.trim();
+  const salary=parseFloat(document.getElementById('streamerSalary').value)||0;
   if(editingStreamerId) {
     const s=DB.streamers.find(x=>x.id===editingStreamerId);
-    if(s){ s.name=name; s.platform=platform; s.tag=tag; if(np) s.photo=np; }
+    if(s){ s.name=name; s.platform=platform; s.tag=tag; s.salary=salary; if(np) s.photo=np; }
   } else {
-    DB.streamers.push({id:'ST-'+DB.nextStreamerId++,name,platform,tag,photo:np||''});
+    DB.streamers.push({id:'ST-'+DB.nextStreamerId++,name,platform,tag,salary,photo:np||'',payHistory:[]});
   }
   saveDB(); closeModal('streamerModal');
-  renderStreamers(); renderStreamerTable();
+  renderStreamers(); renderStreamerTable(); renderMgmtStreamers();
   toast(`✅ ${name} saved.`);
 }
 function deleteStreamer(id) {
   const s=DB.streamers.find(x=>x.id===id); if(!s) return;
   if(!confirm(`Delete ${s.name}?`)) return;
   DB.streamers=DB.streamers.filter(x=>x.id!==id);
-  saveDB(); renderStreamers(); renderStreamerTable();
+  saveDB(); renderStreamers(); renderStreamerTable(); renderMgmtStreamers();
   toast(`🗑️ ${s.name} removed.`);
 }
 function renderStreamerTable() {
   const tbody=document.getElementById('streamerTableBody');
-  if(!DB.streamers.length){ tbody.innerHTML=`<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:30px;">No streamers yet.</td></tr>`; return; }
+  if(!DB.streamers.length){ tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:30px;">No streamers yet.</td></tr>`; return; }
   tbody.innerHTML=DB.streamers.map(s=>`
     <tr>
       <td>${s.photo?`<img src="${s.photo}" class="banner-row-img" style="border-radius:50%;width:44px;height:44px;object-fit:cover;border:2px solid var(--purple);">`:`<div style="width:44px;height:44px;border-radius:50%;background:#1a0a40;display:flex;align-items:center;justify-content:center;font-size:18px;border:2px solid var(--purple);">🎮</div>`}</td>
       <td style="color:var(--text);font-weight:700;">${s.name}</td>
       <td style="color:var(--purple);letter-spacing:1px;text-transform:uppercase;font-size:12px;">${s.platform}</td>
       <td>${s.tag?`<span class="streamer-tag" style="font-size:10px;">${s.tag}</span>`:'<span style="color:var(--muted);">—</span>'}</td>
+      <td style="color:var(--pink);font-weight:700;font-family:'Orbitron',sans-serif;font-size:12px;">${s.salary?'₱'+s.salary.toLocaleString():'—'}</td>
       <td><div class="actions-cell">
         <button class="tbl-edit-btn" onclick="openEditStreamer('${s.id}')">✏️</button>
+        <button class="tbl-edit-btn" onclick="openStreamerHistory('${s.id}')" title="Pay History">🕐</button>
         <button class="tbl-del-btn" onclick="deleteStreamer('${s.id}')">🗑️</button>
       </div></td>
     </tr>`).join('');
@@ -1372,8 +1492,115 @@ function toast(msg,isErr=false){
 }
 
 // ══════════════════════════════════════════
+//  HOME SETTINGS (Admin)
+// ══════════════════════════════════════════
+function loadHomeSettings() {
+  document.getElementById('settingsSubtitle').value=DB.homeSubtitle||'';
+  document.getElementById('settingsCustomText').value=DB.homeCustomText||'';
+  document.getElementById('settingsFooter').value=DB.footerText||'';
+  const thumb=document.getElementById('adminLogoThumb');
+  if(DB.homeLogo) thumb.innerHTML=`<img src="${DB.homeLogo}" style="width:100%;height:100%;object-fit:contain;border-radius:6px;"/>`;
+  else thumb.innerHTML='🖼️';
+  document.getElementById('settingsLogoFile').value='';
+  document.getElementById('settingsLogoPreview').style.display='none';
+}
+async function doSaveHomeSettings() {
+  const np=await getB64('settingsLogoFile');
+  if(np) DB.homeLogo=np;
+  DB.homeSubtitle=document.getElementById('settingsSubtitle').value.trim();
+  DB.homeCustomText=document.getElementById('settingsCustomText').value.trim();
+  DB.footerText=document.getElementById('settingsFooter').value.trim();
+  saveDB(); renderHome(); loadHomeSettings();
+  toast('✅ Home settings saved.');
+}
+function clearHomeLogo() {
+  DB.homeLogo='';
+  saveDB(); renderHome(); loadHomeSettings();
+  toast('🗑️ Logo removed.');
+}
+
+// ══════════════════════════════════════════
+//  STREAMER PAY HISTORY
+// ══════════════════════════════════════════
+let editingStreamerPayId=null;
+function openStreamerHistory(id) {
+  const s=DB.streamers.find(x=>x.id===id); if(!s) return;
+  editingStreamerPayId=id;
+  document.getElementById('sHistName').textContent=s.name;
+  document.getElementById('sHistPlatform').textContent=s.platform;
+  document.getElementById('sHistSalary').textContent=s.salary?'₱'+s.salary.toLocaleString():'Not set';
+  const av=document.getElementById('sHistAv');
+  av.innerHTML=s.photo?`<img src="${s.photo}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;"/>`:'🎮';
+  document.getElementById('streamerPayAmt').value=s.salary||'';
+  renderStreamerPayHistory();
+  openModal('streamerHistoryModal');
+}
+function renderStreamerPayHistory() {
+  const s=DB.streamers.find(x=>x.id===editingStreamerPayId); if(!s) return;
+  const list=document.getElementById('sHistList');
+  if(!s.payHistory||!s.payHistory.length){ list.innerHTML='<div class="hist-empty">No payment history yet.</div>'; return; }
+  list.innerHTML=s.payHistory.slice().reverse().map(h=>`<div class="ph-item"><div><div class="ph-date">${h.date}<span>${h.time}</span></div><div class="ph-amount">₱${h.amount.toLocaleString()}</div></div></div>`).join('');
+}
+function markStreamerPaid() {
+  const amt=parseFloat(document.getElementById('streamerPayAmt').value)||0;
+  if(!amt){ toast('❌ Enter a valid amount.',true); return; }
+  const s=DB.streamers.find(x=>x.id===editingStreamerPayId); if(!s) return;
+  if(!s.payHistory) s.payHistory=[];
+  const now=new Date();
+  s.payHistory.push({
+    date:now.toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'}),
+    time:now.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit',hour12:false}),
+    amount:amt
+  });
+  saveDB(); renderStreamerPayHistory(); renderStreamers(); renderStreamerTable();
+  toast(`✅ ₱${amt.toLocaleString()} recorded for streamer.`);
+}
+
+// ══════════════════════════════════════════
+//  MANAGEMENT STREAMER CARDS (full details)
+// ══════════════════════════════════════════
+function renderMgmtStreamers() {
+  const grid=document.getElementById('mgmtStreamerGrid');
+  if(!DB.streamers.length){ grid.innerHTML='<div style="text-align:center;color:var(--muted);padding:30px;">No streamers yet.</div>'; return; }
+  grid.innerHTML=DB.streamers.map(s=>{
+    const hist=(s.payHistory||[]).slice().reverse().slice(0,5);
+    const histHtml=hist.length?hist.map(h=>`<div class="streamer-history-item"><span class="sh-status">PAID</span><span class="sh-date">${h.date}</span><span style="color:var(--pink);font-weight:700;font-size:11px;">₱${h.amount.toLocaleString()}</span></div>`).join(''):'<div style="font-size:11px;color:var(--muted);padding:4px 0;">No payment history yet.</div>';
+    return `<div class="streamer-card">
+      <div class="streamer-avatar">${s.photo?`<img src="${s.photo}"/>`:'🎮'}</div>
+      <div class="streamer-name">${s.name}</div>
+      <div class="streamer-platform">${s.platform}</div>
+      ${s.tag?`<span class="streamer-tag">${s.tag}</span>`:''}
+      <div class="streamer-salary-row">
+        <span class="streamer-salary-label">Salary</span>
+        <span class="streamer-salary-val">${s.salary?'₱'+s.salary.toLocaleString():'—'}</span>
+      </div>
+      <div class="streamer-history-section">
+        <div class="streamer-history-title">Paid History</div>
+        ${histHtml}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ══════════════════════════════════════════
+//  DB MIGRATION (add missing fields to existing data)
+// ══════════════════════════════════════════
+function migrateDB() {
+  if(DB.homeLogo===undefined) DB.homeLogo='';
+  if(DB.homeSubtitle===undefined) DB.homeSubtitle='Welcome to the Guild \u2022 Real-time Updates';
+  if(DB.homeCustomText===undefined) DB.homeCustomText='';
+  if(DB.footerText===undefined) DB.footerText='ZENITH FURY PAYROLL \u00a9 2026 \u2022 BUILT FOR LEGENDS';
+  DB.streamers.forEach(s=>{
+    if(s.salary===undefined) s.salary=0;
+    if(!s.payHistory) s.payHistory=[];
+  });
+  saveDB();
+}
+
+// ══════════════════════════════════════════
 //  INIT
 // ══════════════════════════════════════════
+migrateDB();
 renderHome();
 </script>
 </body>
