@@ -71,11 +71,36 @@ function escapeHTML(str) {
     }[c]));
 }
 
+// Validate that a string is a safe data-URL (image/*) or our placeholder SVG.
+// Rejects anything that isn't a data: URI with an image MIME type.
+function isSafeImageSrc(src) {
+    if (typeof src !== 'string') return false;
+    return /^data:image\/[a-z+]+;base64,/i.test(src);
+}
+
 async function hashPassword(password, salt) {
     const enc = new TextEncoder();
     const data = enc.encode(password + ':' + salt);
     const buf = await crypto.subtle.digest('SHA-256', data);
     return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// Session integrity: bind the session to the user's passHash so that
+// overwriting the stored username in localStorage won't grant access
+// without also knowing the password hash.
+async function generateSessionToken(username) {
+    const users = loadJSON(STORE_USERS, {});
+    const account = users[username.toLowerCase()];
+    if (!account) return '';
+    const enc = new TextEncoder();
+    const data = enc.encode('session:' + username + ':' + account.passHash);
+    const buf = await crypto.subtle.digest('SHA-256', data);
+    return [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function verifySessionToken(username, token) {
+    const expected = await generateSessionToken(username);
+    return expected && expected === token;
 }
 
 function randomSalt() {
@@ -209,10 +234,9 @@ async function login(ev) {
     const errEl     = $('#login-error');
     errEl.textContent = '';
 
-    // Demo account shortcut
+    // Demo account — ensure it exists, then verify via the normal hash path
     if (inputUser.toLowerCase() === 'demo' && inputPass === 'demo') {
-        ensureDemoAccount();
-        return doLogin('demo');
+        await ensureDemoAccount();
     }
 
     const users = loadJSON(STORE_USERS, {});
@@ -226,13 +250,15 @@ async function login(ev) {
         errEl.textContent = 'Wrong username or password.';
         return;
     }
-    doLogin(account.username);
+    await doLogin(account.username);
 }
 
-function doLogin(username) {
+async function doLogin(username) {
     currentUser = username;
     userData = loadUserData(username);
-    localStorage.setItem(STORE_SESSION, username);
+    // Store session with an integrity token so tampering is detectable
+    const sessionToken = await generateSessionToken(username);
+    localStorage.setItem(STORE_SESSION, JSON.stringify({ username, token: sessionToken }));
 
     // Restore theme preference
     document.documentElement.setAttribute('data-theme', userData.theme || 'light');
@@ -271,12 +297,13 @@ function logout() {
     document.documentElement.setAttribute('data-theme', 'light');
 }
 
-function ensureDemoAccount() {
+async function ensureDemoAccount() {
     const users = loadJSON(STORE_USERS, {});
     if (users['demo']) return;
-    // Build a non-async demo account (no real password security needed)
+    const salt = randomSalt();
+    const passHash = await hashPassword('demo', salt);
     users['demo'] = {
-        username: 'demo', salt: 'demo', passHash: 'demo',
+        username: 'demo', salt, passHash,
         email: 'demo@friendshare.example',
         location: 'Ottawa',
         profilePic: PLACEHOLDER_PIC,
@@ -535,12 +562,15 @@ function renderPhotoGrid() {
         grid.innerHTML = `<div class="empty"><div class="empty__icon">📷</div><h3>No photos yet</h3><p>Upload your first photo to get started.</p></div>`;
         return;
     }
-    grid.innerHTML = userData.photos.map((src, i) => `
+    grid.innerHTML = userData.photos.map((src, i) => {
+        const safeSrc = isSafeImageSrc(src) ? escapeHTML(src) : escapeHTML(PLACEHOLDER_PIC);
+        return `
         <div class="photo-item" data-i="${i}">
-            <img src="${src}" alt="Photo ${i + 1}" loading="lazy">
+            <img src="${safeSrc}" alt="Photo ${i + 1}" loading="lazy">
             <button class="photo-item__remove" data-remove="${i}" aria-label="Delete photo">×</button>
         </div>
-    `).join('');
+    `;
+    }).join('');
 
     $$('.photo-item', grid).forEach(el => {
         el.addEventListener('click', e => {
@@ -564,9 +594,13 @@ function deletePhoto(i) {
 }
 
 function openLightbox(src) {
+    if (!isSafeImageSrc(src)) return;
     const lb = document.createElement('div');
     lb.className = 'lightbox';
-    lb.innerHTML = `<img src="${src}" alt="">`;
+    const img = document.createElement('img');
+    img.src = src;
+    img.alt = '';
+    lb.appendChild(img);
     lb.addEventListener('click', () => lb.remove());
     document.addEventListener('keydown', function esc(e) {
         if (e.key === 'Escape') { lb.remove(); document.removeEventListener('keydown', esc); }
@@ -780,7 +814,7 @@ function updateThemeIcon() {
 // ----------------------------------------------------------------
 // Wire up everything
 // ----------------------------------------------------------------
-function init() {
+async function init() {
     // Auth forms
     $('#login-form').addEventListener('submit', login);
     $('#register-form').addEventListener('submit', register);
@@ -810,14 +844,21 @@ function init() {
         if (e.key === 'Escape' && !$('#register-screen').hidden) hideRegister();
     });
 
-    // Auto-login if session exists
-    const session = localStorage.getItem(STORE_SESSION);
-    if (session) {
-        const users = loadJSON(STORE_USERS, {});
-        if (users[session.toLowerCase()]) {
-            doLogin(users[session.toLowerCase()].username);
-            return;
-        }
+    // Auto-login if session exists and integrity token is valid
+    const raw = localStorage.getItem(STORE_SESSION);
+    if (raw) {
+        try {
+            const session = JSON.parse(raw);
+            const users = loadJSON(STORE_USERS, {});
+            if (session.username && session.token && users[session.username.toLowerCase()]) {
+                const valid = await verifySessionToken(session.username, session.token);
+                if (valid) {
+                    await doLogin(users[session.username.toLowerCase()].username);
+                    return;
+                }
+            }
+        } catch { /* corrupted session — fall through to login screen */ }
+        localStorage.removeItem(STORE_SESSION);
     }
     // Otherwise put cursor in username field
     $('#login-user').focus();
