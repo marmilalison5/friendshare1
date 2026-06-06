@@ -88,7 +88,8 @@ function loadJSON(key, fallback) {
     try {
         const raw = localStorage.getItem(key);
         return raw ? JSON.parse(raw) : fallback;
-    } catch {
+    } catch (e) {
+        console.error(`[FriendShare] Failed to load "${key}" from storage:`, e);
         return fallback;
     }
 }
@@ -98,8 +99,11 @@ function saveJSON(key, value) {
         localStorage.setItem(key, JSON.stringify(value));
         return true;
     } catch (e) {
+        console.error(`[FriendShare] Failed to save "${key}" to storage:`, e);
         if (e && e.name === 'QuotaExceededError') {
             toast('Storage full — try removing some photos.', 4000);
+        } else {
+            toast('Could not save data. Changes may be lost.', 3000);
         }
         return false;
     }
@@ -148,7 +152,11 @@ function saveUserData(username, data) {
 }
 
 function persist() {
-    if (currentUser && userData) saveUserData(currentUser, userData);
+    if (currentUser && userData) {
+        if (!saveUserData(currentUser, userData)) {
+            console.warn('[FriendShare] Failed to persist user data for:', currentUser);
+        }
+    }
 }
 
 // ----------------------------------------------------------------
@@ -185,15 +193,27 @@ async function register(ev) {
         return (errEl.textContent = 'That username is already taken.');
     }
 
-    const salt = randomSalt();
-    const passHash = await hashPassword(pass, salt);
+    let salt, passHash;
+    try {
+        salt = randomSalt();
+        passHash = await hashPassword(pass, salt);
+    } catch (e) {
+        console.error('[FriendShare] Crypto API failure during registration:', e);
+        return (errEl.textContent = 'Your browser does not support secure password hashing. Please use a modern browser.');
+    }
+
     users[username.toLowerCase()] = {
         username, salt, passHash, email, location,
         profilePic: PLACEHOLDER_PIC,
         createdAt: Date.now()
     };
-    saveJSON(STORE_USERS, users);
-    saveUserData(username, blankUserData());
+
+    if (!saveJSON(STORE_USERS, users)) {
+        return (errEl.textContent = 'Could not save account — storage may be full.');
+    }
+    if (!saveUserData(username, blankUserData())) {
+        return (errEl.textContent = 'Account created but failed to initialize data. Please try logging in.');
+    }
 
     hideRegister();
     toast(`Welcome, ${username}! Account created.`);
@@ -221,7 +241,16 @@ async function login(ev) {
         errEl.textContent = 'No account found with that username.';
         return;
     }
-    const hash = await hashPassword(inputPass, account.salt);
+
+    let hash;
+    try {
+        hash = await hashPassword(inputPass, account.salt);
+    } catch (e) {
+        console.error('[FriendShare] Crypto API failure during login:', e);
+        errEl.textContent = 'Login failed — your browser does not support secure password verification.';
+        return;
+    }
+
     if (hash !== account.passHash) {
         errEl.textContent = 'Wrong username or password.';
         return;
@@ -232,7 +261,11 @@ async function login(ev) {
 function doLogin(username) {
     currentUser = username;
     userData = loadUserData(username);
-    localStorage.setItem(STORE_SESSION, username);
+    try {
+        localStorage.setItem(STORE_SESSION, username);
+    } catch (e) {
+        console.error('[FriendShare] Could not persist session:', e);
+    }
 
     // Restore theme preference
     document.documentElement.setAttribute('data-theme', userData.theme || 'light');
@@ -261,7 +294,11 @@ function logout() {
     persist();
     currentUser = null;
     userData = null;
-    localStorage.removeItem(STORE_SESSION);
+    try {
+        localStorage.removeItem(STORE_SESSION);
+    } catch (e) {
+        console.error('[FriendShare] Could not clear session:', e);
+    }
     $('#main-header').hidden = true;
     $('#main-site').hidden = true;
     $('#landing').hidden = false;
@@ -282,7 +319,10 @@ function ensureDemoAccount() {
         profilePic: PLACEHOLDER_PIC,
         createdAt: Date.now()
     };
-    saveJSON(STORE_USERS, users);
+    if (!saveJSON(STORE_USERS, users)) {
+        console.warn('[FriendShare] Could not persist demo account to storage.');
+        return;
+    }
     const data = blankUserData();
     data.bio = 'Just exploring FriendShare! 🌟';
     data.posts = [
@@ -290,7 +330,9 @@ function ensureDemoAccount() {
         { id: 'd2', body: 'Anyone have good book recs for the weekend?', ts: Date.now() - 1000 * 60 * 60 * 5, likes: 2, liked: true }
     ];
     data.friends = ['Sarah Chen', 'Marcus Webb', 'Diego Romero'];
-    saveUserData('demo', data);
+    if (!saveUserData('demo', data)) {
+        console.warn('[FriendShare] Demo account created but user data could not be saved.');
+    }
 }
 
 function showRegister() { $('#register-screen').hidden = false; setTimeout(() => $('#reg-username').focus(), 50); }
@@ -594,13 +636,18 @@ function resizeImage(file, maxDim = 1200, quality = 0.82) {
                 const canvas = document.createElement('canvas');
                 canvas.width = width;
                 canvas.height = height;
-                canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                    reject(new Error('Could not create canvas 2D context'));
+                    return;
+                }
+                ctx.drawImage(img, 0, 0, width, height);
                 resolve(canvas.toDataURL('image/jpeg', quality));
             };
-            img.onerror = reject;
+            img.onerror = () => reject(new Error('Image failed to decode — file may be corrupted'));
             img.src = e.target.result;
         };
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error('Could not read file — it may be inaccessible'));
         reader.readAsDataURL(file);
     });
 }
@@ -618,8 +665,9 @@ async function handlePhotoUpload(e) {
         renderPhotoGrid();
         updateProfileMeta();
         toast('Photo uploaded!');
-    } catch {
-        toast('Could not load that image.');
+    } catch (err) {
+        console.error('[FriendShare] Photo upload failed:', err);
+        toast('Could not process that image. It may be corrupted or unsupported.');
     } finally {
         e.target.value = ''; // allow same file again
     }
@@ -637,11 +685,15 @@ async function handleProfileUpload(e) {
         const users = loadJSON(STORE_USERS, {});
         if (users[currentUser.toLowerCase()]) {
             users[currentUser.toLowerCase()].profilePic = dataUrl;
-            saveJSON(STORE_USERS, users);
+            if (!saveJSON(STORE_USERS, users)) {
+                toast('Profile picture shown but could not be saved permanently.');
+                return;
+            }
         }
         toast('Profile picture updated!');
-    } catch {
-        toast('Could not load that image.');
+    } catch (err) {
+        console.error('[FriendShare] Profile picture upload failed:', err);
+        toast('Could not process that image. It may be corrupted or unsupported.');
     } finally {
         e.target.value = '';
     }
@@ -811,13 +863,21 @@ function init() {
     });
 
     // Auto-login if session exists
-    const session = localStorage.getItem(STORE_SESSION);
+    let session;
+    try {
+        session = localStorage.getItem(STORE_SESSION);
+    } catch (e) {
+        console.error('[FriendShare] Could not read session from storage:', e);
+    }
     if (session) {
         const users = loadJSON(STORE_USERS, {});
         if (users[session.toLowerCase()]) {
             doLogin(users[session.toLowerCase()].username);
             return;
         }
+        // Stale session — referenced user no longer exists
+        console.warn('[FriendShare] Stale session for user:', session);
+        try { localStorage.removeItem(STORE_SESSION); } catch (_) { /* best-effort cleanup */ }
     }
     // Otherwise put cursor in username field
     $('#login-user').focus();
