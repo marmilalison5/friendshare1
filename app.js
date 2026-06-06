@@ -105,6 +105,48 @@ function saveJSON(key, value) {
     }
 }
 
+// --- Shared utilities (extracted from repeated patterns) ---
+
+function loadUsers() {
+    return loadJSON(STORE_USERS, {});
+}
+
+function saveUsers(users) {
+    return saveJSON(STORE_USERS, users);
+}
+
+function emptyState(icon, title, description) {
+    return `<div class="empty"><div class="empty__icon">${icon}</div><h3>${escapeHTML(title)}</h3><p>${escapeHTML(description)}</p></div>`;
+}
+
+async function handleImageFile(file, { maxDim, quality, onSuccess }) {
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+        toast('Please choose an image file.');
+        return;
+    }
+    try {
+        const dataUrl = await resizeImage(file, maxDim, quality);
+        await onSuccess(dataUrl);
+    } catch {
+        toast('Could not load that image.');
+    }
+}
+
+function confirmAndRemove(message, removeFn, toastMsg) {
+    if (!confirm(message)) return false;
+    removeFn();
+    persist();
+    toast(toastMsg);
+    return true;
+}
+
+function refreshFriendsSidebar() {
+    updateProfileMeta();
+    renderOnlineFriends();
+    showSection(activeSection);
+}
+
 function toast(msg, duration = 2200) {
     const el = $('#toast');
     el.textContent = msg;
@@ -180,7 +222,7 @@ async function register(ev) {
         return (errEl.textContent = 'Passwords do not match.');
     }
 
-    const users = loadJSON(STORE_USERS, {});
+    const users = loadUsers();
     if (users[username.toLowerCase()]) {
         return (errEl.textContent = 'That username is already taken.');
     }
@@ -192,7 +234,7 @@ async function register(ev) {
         profilePic: PLACEHOLDER_PIC,
         createdAt: Date.now()
     };
-    saveJSON(STORE_USERS, users);
+    saveUsers(users);
     saveUserData(username, blankUserData());
 
     hideRegister();
@@ -215,7 +257,7 @@ async function login(ev) {
         return doLogin('demo');
     }
 
-    const users = loadJSON(STORE_USERS, {});
+    const users = loadUsers();
     const account = users[inputUser.toLowerCase()];
     if (!account) {
         errEl.textContent = 'No account found with that username.';
@@ -243,7 +285,7 @@ function doLogin(username) {
     $('#main-header').hidden = false;
     $('#main-site').hidden = false;
 
-    const users = loadJSON(STORE_USERS, {});
+    const users = loadUsers();
     const account = users[username.toLowerCase()];
 
     $('#current-user').textContent = username;
@@ -272,7 +314,7 @@ function logout() {
 }
 
 function ensureDemoAccount() {
-    const users = loadJSON(STORE_USERS, {});
+    const users = loadUsers();
     if (users['demo']) return;
     // Build a non-async demo account (no real password security needed)
     users['demo'] = {
@@ -282,7 +324,7 @@ function ensureDemoAccount() {
         profilePic: PLACEHOLDER_PIC,
         createdAt: Date.now()
     };
-    saveJSON(STORE_USERS, users);
+    saveUsers(users);
     const data = blankUserData();
     data.bio = 'Just exploring FriendShare! 🌟';
     data.posts = [
@@ -356,7 +398,7 @@ function renderPosts() {
     const all = [...userPosts, ...samplePosts];
 
     if (all.length === 0) {
-        wrap.innerHTML = `<div class="empty"><div class="empty__icon">💭</div><h3>Nothing here yet</h3><p>Share what's on your mind to get started!</p></div>`;
+        wrap.innerHTML = emptyState('💭', 'Nothing here yet', "Share what's on your mind to get started!");
         return;
     }
 
@@ -430,11 +472,10 @@ function likePost(id) {
 }
 
 function deletePost(id) {
-    if (!confirm('Delete this post?')) return;
-    userData.posts = userData.posts.filter(p => p.id !== id);
-    persist();
+    if (!confirmAndRemove('Delete this post?', () => {
+        userData.posts = userData.posts.filter(p => p.id !== id);
+    }, 'Post deleted.')) return;
     renderPosts();
-    toast('Post deleted.');
 }
 
 // ----------------------------------------------------------------
@@ -447,12 +488,8 @@ function renderFriends() {
     main.innerHTML = `
         <h2>My Friends (${friends.length})</h2>
         ${friends.length === 0 ? `
-            <div class="empty">
-                <div class="empty__icon">😊</div>
-                <h3>You haven't added any friends yet</h3>
-                <p>Use the Search tab to find people to connect with.</p>
-                <button class="btn btn--primary btn--small" id="go-search" style="width:auto;margin-top:14px;">Find Friends</button>
-            </div>
+            ${emptyState('😊', "You haven't added any friends yet", 'Use the Search tab to find people to connect with.')}
+            <div style="text-align:center;"><button class="btn btn--primary btn--small" id="go-search" style="width:auto;margin-top:14px;">Find Friends</button></div>
         ` : `
             <div class="people-grid">
                 ${friends.map(name => {
@@ -497,19 +534,15 @@ function addFriend(name) {
         userData.friends.push(name);
         persist();
         toast(`${name} added to friends!`);
-        updateProfileMeta();
-        renderOnlineFriends();
     }
-    showSection(activeSection); // re-render current section
+    refreshFriendsSidebar();
 }
 
 function removeFriend(name) {
     userData.friends = userData.friends.filter(f => f !== name);
     persist();
     toast(`${name} removed.`);
-    updateProfileMeta();
-    renderOnlineFriends();
-    showSection(activeSection);
+    refreshFriendsSidebar();
 }
 
 // ----------------------------------------------------------------
@@ -532,7 +565,7 @@ function renderPhotoGrid() {
     const grid = $('#photo-grid');
     if (!grid) return;
     if (userData.photos.length === 0) {
-        grid.innerHTML = `<div class="empty"><div class="empty__icon">📷</div><h3>No photos yet</h3><p>Upload your first photo to get started.</p></div>`;
+        grid.innerHTML = emptyState('📷', 'No photos yet', 'Upload your first photo to get started.');
         return;
     }
     grid.innerHTML = userData.photos.map((src, i) => `
@@ -555,12 +588,11 @@ function renderPhotoGrid() {
 }
 
 function deletePhoto(i) {
-    if (!confirm('Delete this photo?')) return;
-    userData.photos.splice(i, 1);
-    persist();
+    if (!confirmAndRemove('Delete this photo?', () => {
+        userData.photos.splice(i, 1);
+    }, 'Photo deleted.')) return;
     renderPhotoGrid();
     updateProfileMeta();
-    toast('Photo deleted.');
 }
 
 function openLightbox(src) {
@@ -606,45 +638,33 @@ function resizeImage(file, maxDim = 1200, quality = 0.82) {
 }
 
 async function handlePhotoUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-        toast('Please choose an image file.'); return;
-    }
-    try {
-        const dataUrl = await resizeImage(file, 1200, 0.82);
-        userData.photos.unshift(dataUrl);
-        persist();
-        renderPhotoGrid();
-        updateProfileMeta();
-        toast('Photo uploaded!');
-    } catch {
-        toast('Could not load that image.');
-    } finally {
-        e.target.value = ''; // allow same file again
-    }
+    await handleImageFile(e.target.files[0], {
+        maxDim: 1200, quality: 0.82,
+        onSuccess(dataUrl) {
+            userData.photos.unshift(dataUrl);
+            persist();
+            renderPhotoGrid();
+            updateProfileMeta();
+            toast('Photo uploaded!');
+        }
+    });
+    e.target.value = '';
 }
 
 async function handleProfileUpload(e) {
-    const file = e.target.files[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-        toast('Please choose an image file.'); return;
-    }
-    try {
-        const dataUrl = await resizeImage(file, 400, 0.85);
-        $('#profile-pic').src = dataUrl;
-        const users = loadJSON(STORE_USERS, {});
-        if (users[currentUser.toLowerCase()]) {
-            users[currentUser.toLowerCase()].profilePic = dataUrl;
-            saveJSON(STORE_USERS, users);
+    await handleImageFile(e.target.files[0], {
+        maxDim: 400, quality: 0.85,
+        onSuccess(dataUrl) {
+            $('#profile-pic').src = dataUrl;
+            const users = loadUsers();
+            if (users[currentUser.toLowerCase()]) {
+                users[currentUser.toLowerCase()].profilePic = dataUrl;
+                saveUsers(users);
+            }
+            toast('Profile picture updated!');
         }
-        toast('Profile picture updated!');
-    } catch {
-        toast('Could not load that image.');
-    } finally {
-        e.target.value = '';
-    }
+    });
+    e.target.value = '';
 }
 
 // ----------------------------------------------------------------
@@ -697,7 +717,7 @@ function doSearch(query) {
     );
     const wrap = $('#search-results');
     if (results.length === 0) {
-        wrap.innerHTML = `<div class="empty"><div class="empty__icon">🔍</div><h3>No matches</h3><p>Try a different search term.</p></div>`;
+        wrap.innerHTML = emptyState('🔍', 'No matches', 'Try a different search term.');
         return;
     }
     wrap.innerHTML = `<div class="people-grid">${
@@ -813,7 +833,7 @@ function init() {
     // Auto-login if session exists
     const session = localStorage.getItem(STORE_SESSION);
     if (session) {
-        const users = loadJSON(STORE_USERS, {});
+        const users = loadUsers();
         if (users[session.toLowerCase()]) {
             doLogin(users[session.toLowerCase()].username);
             return;
